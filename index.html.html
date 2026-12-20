@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cabinet Médical - Gestion</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        /* Smooth transitions for tab switching */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col md:flex-row">
+
+    <!-- Mobile Header -->
+    <header class="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm">
+                <i data-lucide="stethoscope" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-slate-800 text-sm leading-tight">Cabinet Médical</h1>
+                <p class="text-[11px] text-teal-600 font-medium">Gestion & Rendez-vous</p>
+            </div>
+        </div>
+        <button id="mobile-menu-btn" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 focus:outline-none">
+            <i data-lucide="menu" class="w-6 h-6"></i>
+        </button>
+    </header>
+
+    <!-- Sidebar Backdrop (Mobile) -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/40 z-30 hidden md:hidden backdrop-blur-xs"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed md:sticky top-0 left-0 z-40 h-screen w-64 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out">
+        <!-- Brand -->
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-cyan-600 text-white flex items-center justify-center shadow-md shadow-teal-500/20">
+                    <i data-lucide="stethoscope" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-800 text-base leading-tight">Cabinet Médical</h1>
+                    <p class="text-xs text-slate-400 font-medium">Version Web v1.0</p>
+                </div>
+            </div>
+            <button id="close-sidebar-btn" class="md:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Nav Links -->
+        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+            <button onclick="switchTab('accueil')" data-tab="accueil" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors bg-teal-50 text-teal-700">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                <span>Accueil</span>
+            </button>
+            <button onclick="switchTab('patients')" data-tab="patients" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                <i data-lucide="users" class="w-5 h-5"></i>
+                <span>Patients</span>
+                <span id="nav-count-patients" class="ml-auto text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+            </button>
+            <button onclick="switchTab('medecins')" data-tab="medecins" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                <i data-lucide="user-plus" class="w-5 h-5"></i>
+                <span>Médecins</span>
+                <span id="nav-count-medecins" class="ml-auto text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+            </button>
+            <button onclick="switchTab('rdv')" data-tab="rdv" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+                <span>Rendez-vous</span>
+                <span id="nav-count-rdv" class="ml-auto text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+            </button>
+        </nav>
+
+        <!-- Footer / Reset Demo Data -->
+        <div class="p-4 border-t border-slate-100">
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/60">
+                <p class="text-[11px] text-slate-500 mb-2 leading-relaxed">
+                    Données sauvegardées localement dans votre navigateur.
+                </p>
+                <button onclick="openConfirmModal('Réinitialiser les données', 'Voulez-vous restaurer les données d\'exemple initiales ? Toutes vos modifications seront remplacées.', resetSampleData)" class="w-full flex items-center justify-center gap-1.5 text-xs font-medium text-slate-600 hover:text-teal-700 bg-white hover:bg-teal-50 border border-slate-200 rounded-lg py-1.5 transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    Restaurer démo
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full">
+
+        <!-- Toast Notification Container -->
+        <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+        <!-- Custom Confirmation Modal (No alert/confirm!) -->
+        <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-100 max-w-sm w-full p-6 transform transition-all">
+                <div class="flex items-start gap-3 mb-4">
+                    <div class="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 id="modal-title" class="text-base font-semibold text-slate-800">Confirmation</h3>
+                        <p id="modal-message" class="text-sm text-slate-500 mt-1 leading-relaxed">Êtes-vous sûr de vouloir effectuer cette action ?</p>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2.5 mt-6">
+                    <button onclick="closeConfirmModal()" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
+                        Annuler
+                    </button>
+                    <button id="modal-confirm-btn" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm transition-colors">
+                        Confirmer
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 1: ACCUEIL (DASHBOARD) ==================== -->
+        <section id="tab-accueil" class="tab-content active space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800">Tableau de bord</h2>
+                    <p class="text-sm text-slate-500">Vue d'ensemble de votre cabinet médical.</p>
+                </div>
+                <div id="current-date" class="text-xs font-medium text-teal-700 bg-teal-50 border border-teal-100 px-3 py-1.5 rounded-full self-start sm:self-auto">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+                <!-- Patients Card -->
+                <div onclick="switchTab('patients')" class="cursor-pointer group bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-slate-500">Total Patients</p>
+                            <h3 id="stat-patients" class="text-3xl font-bold text-slate-800 mt-1">0</h3>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                            <i data-lucide="users" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-xs font-medium text-blue-600">
+                        <span>Gérer les patients</span>
+                        <i data-lucide="arrow-right" class="w-3.5 h-3.5 ml-1 group-hover:translate-x-1 transition-transform"></i>
+                    </div>
+                </div>
+
+                <!-- Médecins Card -->
+                <div onclick="switchTab('medecins')" class="cursor-pointer group bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md hover:border-teal-200 transition-all">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-slate-500">Total Médecins</p>
+                            <h3 id="stat-medecins" class="text-3xl font-bold text-slate-800 mt-1">0</h3>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                            <i data-lucide="stethoscope" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-xs font-medium text-teal-600">
+                        <span>Gérer les médecins</span>
+                        <i data-lucide="arrow-right" class="w-3.5 h-3.5 ml-1 group-hover:translate-x-1 transition-transform"></i>
+                    </div>
+                </div>
+
+                <!-- Rendez-vous Card -->
+                <div onclick="switchTab('rdv')" class="cursor-pointer group bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md hover:border-cyan-200 transition-all">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-slate-500">Rendez-vous</p>
+                            <h3 id="stat-rdv" class="text-3xl font-bold text-slate-800 mt-1">0</h3>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                            <i data-lucide="calendar-check" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-xs font-medium text-cyan-600">
+                        <span>Voir le planning</span>
+                        <i data-lucide="arrow-right" class="w-3.5 h-3.5 ml-1 group-hover:translate-x-1 transition-transform"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upcoming Appointments Preview & Quick Actions -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="font-semibold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="clock" class="w-4 h-4 text-teal-600"></i>
+                            Prochains rendez-vous
+                        </h3>
+                        <button onclick="switchTab('rdv')" class="text-xs font-medium text-teal-600 hover:text-teal-700 hover:underline">
+                            Tout voir
+                        </button>
+                    </div>
+                    <div id="dashboard-rdv-list" class="divide-y divide-slate-100">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Quick Actions Card -->
+                <div class="bg-gradient-to-br from-teal-600 to-cyan-700 rounded-2xl p-6 text-white shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center mb-4">
+                            <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <h3 class="text-lg font-bold">Actions rapides</h3>
+                        <p class="text-teal-100 text-sm mt-1 leading-relaxed">
+                            Ajoutez un nouveau patient ou planifiez une consultation en un clic.
+                        </p>
+                    </div>
+                    <div class="space-y-2.5 mt-6">
+                        <button onclick="switchTab('patients')" class="w-full py-2.5 px-4 rounded-xl bg-white text-teal-700 font-semibold text-sm hover:bg-teal-50 transition-colors flex items-center justify-center gap-2 shadow-sm">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            Nouveau patient
+                        </button>
+                        <button onclick="switchTab('rdv')" class="w-full py-2.5 px-4 rounded-xl bg-teal-500/40 text-white border border-white/25 font-medium text-sm hover:bg-teal-500/60 transition-colors flex items-center justify-center gap-2">
+                            <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                            Nouveau rendez-vous
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: PATIENTS ==================== -->
+        <section id="tab-patients" class="tab-content space-y-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-800">Gestion des Patients</h2>
+                <p class="text-sm text-slate-500">Ajoutez, recherchez et gérez les dossiers de vos patients.</p>
+            </div>
+
+            <!-- Add Patient Form -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+                <h3 class="text-base font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                    <i data-lucide="user-plus" class="w-4 h-4 text-blue-600"></i>
+                    Ajouter un patient
+                </h3>
+                <form id="form-patient" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1.5">Nom *</label>
+                        <input type="text" id="pat-nom" required placeholder="Ex: Ben Ali" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1.5">Prénom *</label>
+                        <input type="text" id="pat-prenom" required placeholder="Ex: Sami" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1.5">Téléphone *</label>
+                        <input type="tel" id="pat-tel" required placeholder="Ex: 55 123 456" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1.5">Email / Âge</label>
+                        <input type="text" id="pat-info" placeholder="Ex: sami@email.com ou 34 ans" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition-all">
+                    </div>
+                    <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
+                        <button type="submit" class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-xl shadow-sm transition-colors flex items-center gap-2">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            Ajouter le patient
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Patients Table Card -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="p-4 sm:px-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h3 class="font-semibold text-slate-800 text-sm">Liste des patients</h3>
+                    <div class="relative w-full sm:w-64">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="search-patients" oninput="renderPatients()" placeholder="Rechercher un patient..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider">
+                            <tr>
+                                <th class="px-6 py-3 font-semibold">Nom & Prénom</th>
+                                <th class="px-6 py-3 font-semibold">Téléphone</th>
+                                <th class="px-6 py-3 font-semibold">Email / Âge</th>
+                                <th class="px-6 py-3 font-semibold text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-patients" class="divide-y divide-slate-100">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: MÉDECINS ==================== -->
+        <section id="tab-medecins" class="tab-content space-y-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-800">Gestion des Médecins</h2>
+                <p class="text-sm text-slate-500">Consultez et gérez l'équipe médicale du cabinet.</p>
+            </div>
+
+            <!-- Add Doctor Form -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+                <h3 class="text-base font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                    <i data-lucide="stethoscope" class="w-4 h-4 text-teal-600"></i>
+                    Ajouter un médecin
+                </h3>
+                <form id="form-medecin" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1.5">Nom complet *</label>
+                        <input type="text" id="med-nom" required placeholder="Ex: Dr. Mansouri Amel" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1.5">Spécialité *</label>
+                        <input type="text" id="med-spec" required placeholder="Ex: Cardiologie" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1.5">Téléphone *</label>
+                        <input type="tel" id="med-tel" required placeholder="Ex: 71 234 567" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition-all">
+                    </div>
+                    <div class="sm:col-span-3 flex justify-end">
+                        <button type="submit" class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-xl shadow-sm transition-colors flex items-center gap-2">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            Ajouter le médecin
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Doctors Table Card -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="p-4 sm:px-6 border-b border-slate-100">
+                    <h3 class="font-semibold text-slate-800 text-sm">Liste des médecins</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider">
+                            <tr>
+                                <th class="px-6 py-3 font-semibold">Nom</th>
+                                <th class="px-6 py-3 font-semibold">Spécialité</th>
+                                <th class="px-6 py-3 font-semibold">Téléphone</th>
+                                <th class="px-6 py-3 font-semibold text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-medecins" class="divide-y divide-slate-100">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: RENDEZ-VOUS ==================== -->
+        <section id="tab-rdv" class="tab-content space-y-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-800">Gestion des Rendez-vous</h2>
+                <p class="text-sm text-slate-500">Planifiez et suivez les consultations entre patients et médecins.</p>
+            </div>
+
+            <!-- Add Appointment Form -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+                <h3 class="text-base font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                    <i data-lucide="calendar-plus" class="w-4 h-4 text-cyan-600"></i>
+                    Planifier un rendez-vous
+                </h3>
+                <form id="form-rdv" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1.5">Patient *</label>
+                        <select id="rdv-patient" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1.5">Médecin *</label>
+                        <select id="rdv-medecin" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1.5">Date *</label>
+                        <input type="date" id="rdv-date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1.5">Heure *</label>
+                        <input type="time" id="rdv-heure" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1.5">Motif *</label>
+                        <input type="text" id="rdv-motif" required placeholder="Ex: Consultation" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
+                    </div>
+                    <div class="sm:col-span-2 lg:col-span-5 flex justify-end">
+                        <button type="submit" class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-xl shadow-sm transition-colors flex items-center gap-2">
+                            <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                            Enregistrer le rendez-vous
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Appointments Table Card -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="p-4 sm:px-6 border-b border-slate-100">
+                    <h3 class="font-semibold text-slate-800 text-sm">Planning des rendez-vous</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider">
+                            <tr>
+                                <th class="px-6 py-3 font-semibold">Date & Heure</th>
+                                <th class="px-6 py-3 font-semibold">Patient</th>
+                                <th class="px-6 py-3 font-semibold">Médecin</th>
+                                <th class="px-6 py-3 font-semibold">Motif</th>
+                                <th class="px-6 py-3 font-semibold text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-rdv" class="divide-y divide-slate-100">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // Storage keys
+        const STORAGE_KEYS = {
+            patients: 'cm_patients_v1',
+            medecins: 'cm_medecins_v1',
+            rdv: 'cm_rdv_v1'
+        };
+
+        // Default sample data
+        const SAMPLE_PATIENTS = [
+            { id: 'p1', nom: 'Ben Ali', prenom: 'Sami', tel: '55 123 456', info: 'sami.benali@email.com (34 ans)' },
+            { id: 'p2', nom: 'Trabelsi', prenom: 'Yasmine', tel: '22 987 654', info: 'yasmine.t@email.com (28 ans)' },
+            { id: 'p3', nom: 'Gharbi', prenom: 'Mohamed', tel: '98 456 123', info: '52 ans' }
+        ];
+
+        const SAMPLE_MEDECINS = [
+            { id: 'm1', nom: 'Dr. Mansouri Amel', specialite: 'Médecine Générale', tel: '71 234 567' },
+            { id: 'm2', nom: 'Dr. Khelifi Karim', specialite: 'Cardiologie', tel: '71 876 543' }
+        ];
+
+        const todayStr = new Date().toISOString().split('T')[0];
+        const tomorrowDate = new Date();
+        tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+        const tomorrowStr = tomorrowDate.toISOString().split('T')[0];
+
+        const SAMPLE_RDV = [
+            { id: 'r1', patientId: 'p1', medecinId: 'm1', date: todayStr, heure: '10:30', motif: 'Consultation générale' },
+            { id: 'r2', patientId: 'p2', medecinId: 'm2', date: tomorrowStr, heure: '14:00', motif: 'Suivi cardiologique' }
+        ];
+
+        // App State
+        let patients = [];
+        let medecins = [];
+        let rdvs = [];
+        let pendingConfirmAction = null;
+
+        // Safe HTML escaping
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Load data from localStorage
+        function loadData() {
+            const p = localStorage.getItem(STORAGE_KEYS.patients);
+            const m = localStorage.getItem(STORAGE_KEYS.medecins);
+            const r = localStorage.getItem(STORAGE_KEYS.rdv);
+
+            if (p === null && m === null && r === null) {
+                // First visit: seed sample data
+                patients = [...SAMPLE_PATIENTS];
+                medecins = [...SAMPLE_MEDECINS];
+                rdvs = [...SAMPLE_RDV];
+                saveData();
+            } else {
+                try {
+                    patients = p ? JSON.parse(p) : [];
+                    medecins = m ? JSON.parse(m) : [];
+                    rdvs = r ? JSON.parse(r) : [];
+                } catch (e) {
+                    patients = [...SAMPLE_PATIENTS];
+                    medecins = [...SAMPLE_MEDECINS];
+                    rdvs = [...SAMPLE_RDV];
+                }
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEYS.patients, JSON.stringify(patients));
+            localStorage.setItem(STORAGE_KEYS.medecins, JSON.stringify(medecins));
+            localStorage.setItem(STORAGE_KEYS.rdv, JSON.stringify(rdvs));
+        }
+
+        function resetSampleData() {
+            patients = [...SAMPLE_PATIENTS];
+            medecins = [...SAMPLE_MEDECINS];
+            rdvs = [...SAMPLE_RDV];
+            saveData();
+            renderAll();
+            showToast('Données d\'exemple restaurées.', 'success');
+        }
+
+        // Format date to French readable format
+        function formatDateFr(dateStr) {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        // Toast notifications
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const isSuccess = type === 'success';
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${
+                isSuccess
+                    ? 'bg-slate-800 text-white border-slate-700'
+                    : 'bg-rose-600 text-white border-rose-500'
+            }`;
+            toast.innerHTML = `
+                <i data-lucide="${isSuccess ? 'check-circle-2' : 'alert-circle'}" class="w-4 h-4 ${isSuccess ? 'text-teal-400' : 'text-white'}"></i>
+                <span>${escapeHtml(message)}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Custom Confirm Modal
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            pendingConfirmAction = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingConfirmAction = null;
+        }
+
+        document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+            if (typeof pendingConfirmAction === 'function') {
+                pendingConfirmAction();
+            }
+            closeConfirmModal();
+        });
+
+        // Navigation / Tabs
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            const target = document.getElementById(`tab-${tabName}`);
+            if (target) target.classList.add('active');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors bg-teal-50 text-teal-700';
+                } else {
+                    btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-slate-900';
+                }
+            });
+
+            // Close mobile sidebar if open
+            closeMobileSidebar();
+        }
+
+        // Mobile Sidebar Handlers
+        const sidebar = document.getElementById('sidebar');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        function openMobileSidebar() {
+            sidebar.classList.remove('-translate-x-full');
+            backdrop.classList.remove('hidden');
+        }
+        function closeMobileSidebar() {
+            sidebar.classList.add('-translate-x-full');
+            backdrop.classList.add('hidden');
+        }
+        document.getElementById('mobile-menu-btn').addEventListener('click', openMobileSidebar);
+        document.getElementById('close-sidebar-btn').addEventListener('click', closeMobileSidebar);
+        backdrop.addEventListener('click', closeMobileSidebar);
+
+        // Render Dashboard
+        function renderDashboard() {
+            document.getElementById('stat-patients').textContent = patients.length;
+            document.getElementById('stat-medecins').textContent = medecins.length;
+            document.getElementById('stat-rdv').textContent = rdvs.length;
+
+            document.getElementById('nav-count-patients').textContent = patients.length;
+            document.getElementById('nav-count-medecins').textContent = medecins.length;
+            document.getElementById('nav-count-rdv').textContent = rdvs.length;
+
+            const list = document.getElementById('dashboard-rdv-list');
+            const sortedRdvs = [...rdvs].sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure)).slice(0, 5);
+
+            if (sortedRdvs.length === 0) {
+                list.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">Aucun rendez-vous planifié pour le moment.</div>`;
+                return;
+            }
+
+            list.innerHTML = sortedRdvs.map(r => {
+                const pat = patients.find(p => p.id === r.patientId);
+                const med = medecins.find(m => m.id === r.medecinId);
+                const patName = pat ? `${escapeHtml(pat.prenom)} ${escapeHtml(pat.nom)}` : 'Patient supprimé';
+                const medName = med ? escapeHtml(med.nom) : 'Médecin supprimé';
+                return `
+                    <div class="px-6 py-4 flex items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-700 flex flex-col items-center justify-center shrink-0 text-[11px] font-bold leading-tight">
+                                <span>${escapeHtml(r.heure)}</span>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-slate-800 truncate">${patName}</p>
+                                <p class="text-xs text-slate-500 truncate">${medName} • ${escapeHtml(r.motif)}</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg shrink-0">
+                            ${formatDateFr(r.date)}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Render Patients Table
+        function renderPatients() {
+            const tbody = document.getElementById('table-patients');
+            const query = (document.getElementById('search-patients').value || '').trim().toLowerCase();
+
+            const filtered = patients.filter(p =>
+                `${p.nom} ${p.prenom} ${p.tel} ${p.info || ''}`.toLowerCase().includes(query)
+            );
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="px-6 py-8 text-center text-slate-400 text-sm">Aucun patient trouvé.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(p => `
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                    <td class="px-6 py-3.5 font-medium text-slate-800">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-xs font-bold shrink-0">
+                                ${escapeHtml((p.prenom[0] || '') + (p.nom[0] || '')).toUpperCase()}
+                            </div>
+                            <span>${escapeHtml(p.nom)} ${escapeHtml(p.prenom)}</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-3.5 text-slate-600">${escapeHtml(p.tel)}</td>
+                    <td class="px-6 py-3.5 text-slate-500">${escapeHtml(p.info || '—')}</td>
+                    <td class="px-6 py-3.5 text-right">
+                        <button onclick="confirmDeletePatient('${p.id}')" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Supprimer">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // Render Doctors Table
+        function renderMedecins() {
+            const tbody = document.getElementById('table-medecins');
+            if (medecins.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="px-6 py-8 text-center text-slate-400 text-sm">Aucun médecin enregistré.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = medecins.map(m => `
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                    <td class="px-6 py-3.5 font-medium text-slate-800">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="stethoscope" class="w-4 h-4"></i>
+                            </div>
+                            <span>${escapeHtml(m.nom)}</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-3.5">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-teal-50 text-teal-700 border border-teal-100">
+                            ${escapeHtml(m.specialite)}
+                        </span>
+                    </td>
+                    <td class="px-6 py-3.5 text-slate-600">${escapeHtml(m.tel)}</td>
+                    <td class="px-6 py-3.5 text-right">
+                        <button onclick="confirmDeleteMedecin('${m.id}')" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Supprimer">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // Render Appointments Table & Dropdowns
+        function renderRdvSelects() {
+            const patSelect = document.getElementById('rdv-patient');
+            const medSelect = document.getElementById('rdv-medecin');
+
+            if (patients.length === 0) {
+                patSelect.innerHTML = `<option value="">-- Aucun patient --</option>`;
+            } else {
+                patSelect.innerHTML = `<option value="">Sélectionner...</option>` +
+                    patients.map(p => `<option value="${p.id}">${escapeHtml(p.nom)} ${escapeHtml(p.prenom)}</option>`).join('');
+            }
+
+            if (medecins.length === 0) {
+                medSelect.innerHTML = `<option value="">-- Aucun médecin --</option>`;
+            } else {
+                medSelect.innerHTML = `<option value="">Sélectionner...</option>` +
+                    medecins.map(m => `<option value="${m.id}">${escapeHtml(m.nom)} (${escapeHtml(m.specialite)})</option>`).join('');
+            }
+        }
+
+        function renderRdvs() {
+            const tbody = document.getElementById('table-rdv');
+            if (rdvs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-slate-400 text-sm">Aucun rendez-vous planifié.</td></tr>`;
+                return;
+            }
+
+            const sorted = [...rdvs].sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure));
+            tbody.innerHTML = sorted.map(r => {
+                const pat = patients.find(p => p.id === r.patientId);
+                const med = medecins.find(m => m.id === r.medecinId);
+                const patName = pat ? `${escapeHtml(pat.nom)} ${escapeHtml(pat.prenom)}` : '<span class="text-rose-500 italic">Patient supprimé</span>';
+                const medName = med ? escapeHtml(med.nom) : '<span class="text-rose-500 italic">Médecin supprimé</span>';
+                return `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="px-6 py-3.5 whitespace-nowrap">
+                            <div class="font-medium text-slate-800">${formatDateFr(r.date)}</div>
+                            <div class="text-xs text-teal-600 font-semibold">${escapeHtml(r.heure)}</div>
+                        </td>
+                        <td class="px-6 py-3.5 font-medium text-slate-700">${patName}</td>
+                        <td class="px-6 py-3.5 text-slate-600">${medName}</td>
+                        <td class="px-6 py-3.5 text-slate-500">${escapeHtml(r.motif)}</td>
+                        <td class="px-6 py-3.5 text-right">
+                            <button onclick="confirmDeleteRdv('${r.id}')" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Supprimer">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function renderAll() {
+            renderDashboard();
+            renderPatients();
+            renderMedecins();
+            renderRdvSelects();
+            renderRdvs();
+            lucide.createIcons();
+        }
+
+        // CRUD Handlers: Patients
+        document.getElementById('form-patient').addEventListener('submit', e => {
+            e.preventDefault();
+            const nom = document.getElementById('pat-nom').value.trim();
+            const prenom = document.getElementById('pat-prenom').value.trim();
+            const tel = document.getElementById('pat-tel').value.trim();
+            const info = document.getElementById('pat-info').value.trim();
+
+            if (!nom || !prenom || !tel) return;
+
+            patients.unshift({
+                id: 'p_' + Date.now(),
+                nom, prenom, tel, info
+            });
+            saveData();
+            e.target.reset();
+            renderAll();
+            showToast('Patient ajouté avec succès !');
+        });
+
+        function confirmDeletePatient(id) {
+            const pat = patients.find(p => p.id === id);
+            if (!pat) return;
+            openConfirmModal(
+                'Supprimer le patient',
+                `Voulez-vous supprimer ${pat.prenom} ${pat.nom} ?`,
+                () => {
+                    patients = patients.filter(p => p.id !== id);
+                    saveData();
+                    renderAll();
+                    showToast('Patient supprimé.');
+                }
+            );
+        }
+
+        // CRUD Handlers: Médecins
+        document.getElementById('form-medecin').addEventListener('submit', e => {
+            e.preventDefault();
+            const nom = document.getElementById('med-nom').value.trim();
+            const specialite = document.getElementById('med-spec').value.trim();
+            const tel = document.getElementById('med-tel').value.trim();
+
+            if (!nom || !specialite || !tel) return;
+
+            medecins.unshift({
+                id: 'm_' + Date.now(),
+                nom, specialite, tel
+            });
+            saveData();
+            e.target.reset();
+            renderAll();
+            showToast('Médecin ajouté avec succès !');
+        });
+
+        function confirmDeleteMedecin(id) {
+            const med = medecins.find(m => m.id === id);
+            if (!med) return;
+            openConfirmModal(
+                'Supprimer le médecin',
+                `Voulez-vous supprimer ${med.nom} ?`,
+                () => {
+                    medecins = medecins.filter(m => m.id !== id);
+                    saveData();
+                    renderAll();
+                    showToast('Médecin supprimé.');
+                }
+            );
+        }
+
+        // CRUD Handlers: Rendez-vous
+        document.getElementById('form-rdv').addEventListener('submit', e => {
+            e.preventDefault();
+            const patientId = document.getElementById('rdv-patient').value;
+            const medecinId = document.getElementById('rdv-medecin').value;
+            const date = document.getElementById('rdv-date').value;
+            const heure = document.getElementById('rdv-heure').value;
+            const motif = document.getElementById('rdv-motif').value.trim();
+
+            if (!patientId || !medecinId || !date || !heure || !motif) {
+                showToast('Veuillez remplir tous les champs.', 'error');
+                return;
+            }
+
+            rdvs.unshift({
+                id: 'r_' + Date.now(),
+                patientId, medecinId, date, heure, motif
+            });
+            saveData();
+            e.target.reset();
+            document.getElementById('rdv-date').value = todayStr;
+            renderAll();
+            showToast('Rendez-vous enregistré avec succès !');
+        });
+
+        function confirmDeleteRdv(id) {
+            openConfirmModal(
+                'Supprimer le rendez-vous',
+                'Voulez-vous vraiment annuler et supprimer ce rendez-vous ?',
+                () => {
+                    rdvs = rdvs.filter(r => r.id !== id);
+                    saveData();
+                    renderAll();
+                    showToast('Rendez-vous supprimé.');
+                }
+            );
+        }
+
+        // Initialization
+        window.addEventListener('DOMContentLoaded', () => {
+            // Set current date badge
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const formatted = new Date().toLocaleDateString('fr-FR', options);
+            document.getElementById('current-date').textContent = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+
+            // Default date input to today
+            document.getElementById('rdv-date').value = todayStr;
+
+            loadData();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
